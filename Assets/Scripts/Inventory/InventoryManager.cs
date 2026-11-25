@@ -1,24 +1,21 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
 
-public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDataPersistence
+/// <summary>
+/// Inventory DATA + save/load + weapon sync. No UI references at all.
+/// LISTENS: OnItemPickupRequested / OnInventoryMoveRequested / OnInventoryDropRequested / OnInventoryRefreshRequested
+/// RAISES:  OnInventoryChanged (snapshot for InventoryUI), HintMessage ("Inventory full")
+/// </summary>
+public class InventoryManager : MonoBehaviour, IDataPersistence
 {
-    [SerializeField] GameObject[] slots = new GameObject[20];
-    [SerializeField] GameObject inventoryParent;
-    [SerializeField] GameObject itemPrefab;
-    [SerializeField] Camera cam;
+    [SerializeField] int slotCount = 20;
+    [SerializeField] Camera cam;   // used to find where to drop an item in the world
 
     [Header("Save System")]
     [SerializeField] ItemSO[] allItems;
 
-    GameObject draggedObject;
-    GameObject lastItemSlot;
-
-    bool isInventoryOpened;
+    ItemSO[] items;   // the actual inventory: one entry per slot, null = empty
 
     static readonly float[] RestorePassTimes = { 0.3f, 1.0f, 2.0f };
     const float MaxWaitForSwapper = 5f;
@@ -29,91 +26,53 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
     float restoreElapsed = 0f;
     int restorePass = 0;
 
+    void Awake()
+    {
+        items = new ItemSO[Mathf.Max(1, slotCount)];
+    }
+
     void Start()
     {
+        RaiseChanged();   // first snapshot for the UI
     }
 
     private void OnEnable()
     {
         if (DataPersistenceManager.Instance != null)
-        {
             DataPersistenceManager.Instance.RegisterDataPersistence(this);
-        }
+
+        GameEvents.OnItemPickupRequested += ItemPicked;
+        GameEvents.OnInventoryMoveRequested += HandleMove;
+        GameEvents.OnInventoryDropRequested += HandleDrop;
+        GameEvents.OnInventoryRefreshRequested += UpdateInventoryUI;
     }
 
     private void OnDisable()
     {
         if (DataPersistenceManager.Instance != null)
-        {
             DataPersistenceManager.Instance.UnregisterDataPersistence(this);
-        }
+
+        GameEvents.OnItemPickupRequested -= ItemPicked;
+        GameEvents.OnInventoryMoveRequested -= HandleMove;
+        GameEvents.OnInventoryDropRequested -= HandleDrop;
+        GameEvents.OnInventoryRefreshRequested -= UpdateInventoryUI;
     }
 
     void Update()
     {
-        if (pendingLoad)
-        {
-            TickRestore();
-        }
-
-        inventoryParent.SetActive(isInventoryOpened);
-
-        if (draggedObject != null)
-        {
-            draggedObject.transform.position = Input.mousePosition;
-        }
-
-        if (Input.GetKeyDown(KeyCode.Tab))
-        {
-            if (isInventoryOpened)
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                isInventoryOpened = false;
-            }
-            else
-            {
-                Cursor.lockState = CursorLockMode.None;
-                isInventoryOpened = true;
-            }
-        }
+        if (pendingLoad) TickRestore();
     }
 
+    void RaiseChanged() => GameEvents.InventoryChanged(items);
+
+    // ===================== Save / Load =====================
     public void SaveData(ref GameData data)
     {
         List<string> names = new List<string>();
-
-        for (int i = 0; i < slots.Length; i++)
-        {
-            string itemKey = "";
-
-            if (slots[i] != null)
-            {
-                InventorySlot slot = slots[i].GetComponent<InventorySlot>();
-                if (slot != null)
-                {
-                    GameObject held = slot.HeldItem;
-
-                    if (held == null && draggedObject != null && slots[i] == lastItemSlot)
-                    {
-                        held = draggedObject;
-                    }
-
-                    if (held != null)
-                    {
-                        InventoryItem uiItem = held.GetComponent<InventoryItem>();
-                        if (uiItem != null && uiItem.ItemScriptableObject != null)
-                        {
-                            itemKey = uiItem.ItemScriptableObject.name;
-                        }
-                    }
-                }
-            }
-
-            names.Add(itemKey);
-        }
+        for (int i = 0; i < items.Length; i++)
+            names.Add(items[i] != null ? items[i].name : "");
 
         MergeCarriedWeaponsIntoList(names);
-
         data.inventoryItemNames = names;
     }
 
@@ -121,7 +80,6 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
     {
         WeaponSwap swapper = FindObjectOfType<WeaponSwap>(true);
         if (swapper == null) return;
-
         if (allItems == null || allItems.Length == 0) return;
 
         foreach (ItemSO item in allItems)
@@ -145,10 +103,7 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
         }
     }
 
-    string CleanName(string objectName)
-    {
-        return objectName.Replace("(Clone)", "").Trim();
-    }
+    string CleanName(string objectName) => objectName.Replace("(Clone)", "").Trim();
 
     public void LoadData(GameData data)
     {
@@ -192,87 +147,44 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
             RestoreAll(swapper);
 
             if (!string.IsNullOrEmpty(pendingEquippedWeapon))
-            {
                 swapper.EquipWeaponByName(pendingEquippedWeapon);
-            }
         }
         else
         {
-            int missing = CountMissingWeapons(swapper);
-            if (missing > 0)
+            if (CountMissingWeapons(swapper) > 0)
             {
                 RestoreAll(swapper);
 
                 if (!string.IsNullOrEmpty(pendingEquippedWeapon))
-                {
                     swapper.EquipWeaponByName(pendingEquippedWeapon);
-                }
             }
         }
 
         restorePass++;
     }
 
-    public bool HasItem(ItemSO itemData)
-    {
-        if (itemData == null) return false;
-
-        foreach (GameObject slotObj in slots)
-        {
-            if (slotObj == null) continue;
-            InventorySlot slot = slotObj.GetComponent<InventorySlot>();
-            if (slot != null && slot.HeldItem != null)
-            {
-                InventoryItem uiItem = slot.HeldItem.GetComponent<InventoryItem>();
-                if (uiItem != null && uiItem.ItemScriptableObject != null)
-                {
-                    if (uiItem.ItemScriptableObject.name == itemData.name ||
-                        uiItem.ItemScriptableObject.itemName == itemData.itemName)
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    bool IsItemAlreadyInInventory(ItemSO itemData)
-    {
-        return HasItem(itemData);
-    }
-
     void RestoreAll(WeaponSwap swapper)
     {
-        int savedCount = pendingItemNames.Count(n => !string.IsNullOrEmpty(n));
-        ClearInventoryUI();
+        System.Array.Clear(items, 0, items.Length);
 
         Dictionary<string, int> seenCounts = new Dictionary<string, int>();
         HashSet<string> restoredItems = new HashSet<string>();
-        int restored = 0;
 
-        for (int i = 0; i < pendingItemNames.Count && i < slots.Length; i++)
+        for (int i = 0; i < pendingItemNames.Count && i < items.Length; i++)
         {
             string itemName = pendingItemNames[i];
             if (string.IsNullOrEmpty(itemName)) continue;
-            if (slots[i] == null) continue;
 
             ItemSO itemData = FindItemByName(itemName);
             if (itemData == null) continue;
+            if (restoredItems.Contains(itemData.name)) continue;
 
-            if (restoredItems.Contains(itemData.name) || IsItemAlreadyInInventory(itemData)) continue;
-
-            InventorySlot slot = slots[i].GetComponent<InventorySlot>();
-            if (slot == null || slot.HeldItem != null) continue;
-
-            GameObject newItem = Instantiate(itemPrefab, inventoryParent.transform);
-            newItem.GetComponent<InventoryItem>().Initialize(itemData);
-            slot.SetHeldItem(newItem);
-
+            items[i] = itemData;
             restoredItems.Add(itemData.name);
             EnsureWeaponInSwapper(swapper, itemData, seenCounts);
-            restored++;
         }
+
+        RaiseChanged();
     }
 
     int CountMissingWeapons(WeaponSwap swapper)
@@ -300,19 +212,6 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
         return missing;
     }
 
-    void ClearInventoryUI()
-    {
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i] == null) continue;
-            InventorySlot slot = slots[i].GetComponent<InventorySlot>();
-            if (slot == null || slot.HeldItem == null) continue;
-
-            Destroy(slot.HeldItem);
-            slot.HeldItem = null;
-        }
-    }
-
     ItemSO FindItemByName(string searchKey)
     {
         if (allItems == null) return null;
@@ -320,9 +219,7 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
         foreach (ItemSO item in allItems)
         {
             if (item != null && (item.name == searchKey || item.itemName == searchKey))
-            {
                 return item;
-            }
         }
         return null;
     }
@@ -368,153 +265,131 @@ public class InventoryManager : MonoBehaviour, IPointerDownHandler, IPointerUpHa
     }
 #endif
 
-    public void OnPointerDown(PointerEventData eventData)
+    // ===================== Queries =====================
+    public bool HasItem(ItemSO itemData)
     {
-        if (eventData.button == PointerEventData.InputButton.Left)
-        {
-            GameObject clickedObject = eventData.pointerCurrentRaycast.gameObject;
-            if (clickedObject == null) return;
+        if (itemData == null || items == null) return false;
 
-            InventorySlot slot = clickedObject.GetComponent<InventorySlot>();
-            if (slot != null && slot.HeldItem != null)
-            {
-                draggedObject = slot.HeldItem;
-                slot.HeldItem = null;
-                lastItemSlot = clickedObject;
-            }
+        foreach (ItemSO held in items)
+        {
+            if (held == null) continue;
+            if (held.name == itemData.name || held.itemName == itemData.itemName) return true;
         }
+        return false;
     }
 
-    public void OnPointerUp(PointerEventData eventData)
+    int FirstEmptySlot()
     {
-        if (draggedObject != null && eventData.pointerCurrentRaycast.gameObject != null
-            && eventData.button == PointerEventData.InputButton.Left)
-        {
-            GameObject clickedObject = eventData.pointerCurrentRaycast.gameObject;
-
-            InventorySlot slot = clickedObject.GetComponent<InventorySlot>();
-            if (slot == null)
-                slot = clickedObject.GetComponentInParent<InventorySlot>();
-
-            if (slot != null && slot.HeldItem == null)
-            {
-                slot.SetHeldItem(draggedObject);
-            }
-            else if (slot != null && slot.HeldItem != null)
-            {
-                lastItemSlot.GetComponent<InventorySlot>().SetHeldItem(slot.HeldItem);
-                slot.SetHeldItem(draggedObject);
-            }
-            else if (clickedObject.name == "DropItem")
-            {
-                ItemSO itemData = draggedObject.GetComponent<InventoryItem>().ItemScriptableObject;
-
-                Ray ray = cam.ScreenPointToRay(Input.mousePosition);
-                Vector3 spawnPosition;
-
-                if (Physics.Raycast(ray, out RaycastHit hit, 20f))
-                    spawnPosition = hit.point + Vector3.up * 0.1f;
-                else
-                    spawnPosition = cam.transform.position + cam.transform.forward * 2f;
-
-                GameObject newItem = Instantiate(itemData.equippedWeaponPrefab, spawnPosition, Quaternion.identity);
-                newItem.GetComponent<ItemPickable>().itemScriptableObject = itemData;
-
-                lastItemSlot.GetComponent<InventorySlot>().HeldItem = null;
-                Destroy(draggedObject);
-            }
-            else
-            {
-                lastItemSlot.GetComponent<InventorySlot>().SetHeldItem(draggedObject);
-            }
-
-            draggedObject = null;
-        }
+        for (int i = 0; i < items.Length; i++)
+            if (items[i] == null) return i;
+        return -1;
     }
 
-    public void ItemPicked(GameObject Pickeditem)
+    // ===================== Event handlers =====================
+    // Public so existing callers (PlayerMovement) keep working; also fired by OnItemPickupRequested.
+    public void ItemPicked(GameObject pickedItem)
     {
-        ItemPickable pickable = Pickeditem.GetComponent<ItemPickable>();
+        if (pickedItem == null) return;
+
+        ItemPickable pickable = pickedItem.GetComponent<ItemPickable>();
         if (pickable == null || pickable.itemScriptableObject == null) return;
 
         ItemSO itemData = pickable.itemScriptableObject;
 
-        if (HasItem(itemData))
+        if (HasItem(itemData)) return;
+
+        int slot = FirstEmptySlot();
+        if (slot < 0)
         {
+            GameEvents.HintMessage("Inventory full");
             return;
         }
 
-        GameObject emptySlot = null;
+        items[slot] = itemData;
 
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i] == null) continue;
-            InventorySlot slot = slots[i].GetComponent<InventorySlot>();
+        WeaponSwap swapper = FindObjectOfType<WeaponSwap>();
+        if (swapper != null && itemData.equippedWeaponPrefab != null)
+            swapper.AddWeaponToInventory(itemData.equippedWeaponPrefab);
 
-            if (slot != null && slot.HeldItem == null)
-            {
-                emptySlot = slots[i];
-                break;
-            }
-        }
-
-        if (emptySlot != null)
-        {
-            GameObject newItem = Instantiate(itemPrefab, inventoryParent.transform);
-            newItem.GetComponent<InventoryItem>().Initialize(itemData);
-            emptySlot.GetComponent<InventorySlot>().SetHeldItem(newItem);
-
-            WeaponSwap swapper = FindObjectOfType<WeaponSwap>();
-            if (swapper != null && itemData.equippedWeaponPrefab != null)
-            {
-                swapper.AddWeaponToInventory(itemData.equippedWeaponPrefab);
-            }
-
-            Destroy(Pickeditem);
-        }
+        Destroy(pickedItem);
+        RaiseChanged();
     }
 
+    void HandleMove(int from, int to)
+    {
+        bool valid = from >= 0 && from < items.Length && to >= 0 && to < items.Length && from != to;
+        if (valid)
+        {
+            ItemSO temp = items[from];
+            items[from] = items[to];
+            items[to] = temp;
+        }
+        RaiseChanged();   // always answer, so the UI re-syncs even if the move was invalid
+    }
+
+    void HandleDrop(int slot, Vector2 screenPos)
+    {
+        if (slot >= 0 && slot < items.Length && items[slot] != null)
+        {
+            ItemSO itemData = items[slot];
+
+            if (itemData.equippedWeaponPrefab != null)
+            {
+                Camera c = cam != null ? cam : Camera.main;
+                Vector3 spawnPosition = transform.position;
+
+                if (c != null)
+                {
+                    Ray ray = c.ScreenPointToRay(screenPos);
+                    if (Physics.Raycast(ray, out RaycastHit hit, 20f))
+                        spawnPosition = hit.point + Vector3.up * 0.1f;
+                    else
+                        spawnPosition = c.transform.position + c.transform.forward * 2f;
+                }
+
+                GameObject newItem = Instantiate(itemData.equippedWeaponPrefab, spawnPosition, Quaternion.identity);
+                ItemPickable pickable = newItem.GetComponent<ItemPickable>();
+                if (pickable != null) pickable.itemScriptableObject = itemData;
+            }
+
+            items[slot] = null;
+        }
+        RaiseChanged();
+    }
+
+    // Removes inventory entries whose weapon no longer exists in WeaponSwap (e.g. grenade thrown).
+    // Public name kept so WeaponSwap's existing call still works; GameEvents.InventoryRefreshRequested() does the same.
     public void UpdateInventoryUI()
     {
         WeaponSwap swapper = FindObjectOfType<WeaponSwap>();
         if (swapper == null) return;
 
-        for (int i = 0; i < slots.Length; i++)
+        bool changed = false;
+
+        for (int i = 0; i < items.Length; i++)
         {
-            if (slots[i] == null) continue;
-            InventorySlot slotScript = slots[i].GetComponent<InventorySlot>();
-            if (slotScript == null || slotScript.HeldItem == null) continue;
+            ItemSO itemData = items[i];
+            if (itemData == null || !itemData.isWeapon || itemData.equippedWeaponPrefab == null) continue;
 
-            InventoryItem uiItem = slotScript.HeldItem.GetComponent<InventoryItem>();
-            if (uiItem != null && uiItem.ItemScriptableObject != null)
+            string targetName = itemData.equippedWeaponPrefab.name;
+            bool stillExists = false;
+
+            foreach (GameObject weapon in swapper.equippedWeapons)
             {
-                ItemSO itemData = uiItem.ItemScriptableObject;
-
-                if (itemData.isWeapon && itemData.equippedWeaponPrefab != null)
+                if (weapon != null && CleanName(weapon.name).Equals(targetName, System.StringComparison.OrdinalIgnoreCase))
                 {
-                    string targetName = itemData.equippedWeaponPrefab.name;
-                    bool stillExistsInBackend = false;
-
-                    foreach (GameObject weapon in swapper.equippedWeapons)
-                    {
-                        if (weapon != null)
-                        {
-                            string cleanWName = weapon.name.Replace("(Clone)", "").Trim();
-                            if (cleanWName.Equals(targetName, System.StringComparison.OrdinalIgnoreCase))
-                            {
-                                stillExistsInBackend = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!stillExistsInBackend)
-                    {
-                        Destroy(slotScript.HeldItem);
-                        slotScript.HeldItem = null;
-                    }
+                    stillExists = true;
+                    break;
                 }
             }
+
+            if (!stillExists)
+            {
+                items[i] = null;
+                changed = true;
+            }
         }
+
+        if (changed) RaiseChanged();
     }
 }

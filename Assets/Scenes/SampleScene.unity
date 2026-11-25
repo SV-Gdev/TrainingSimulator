@@ -1931,6 +1931,11 @@ MonoBehaviour:
   weaponCheckMask:
     serializedVersion: 2
     m_Bits: 1
+  inputSmoothing: 12
+  animationSmoothing: 10
+  stopSmoothing: 10
+  surfaceChangeSmoothing: 8
+  forceInterpolation: 1
   referenceFriction: 0.6
   slipperyThreshold: 0.2
   groundAcceleration: 6
@@ -1956,7 +1961,6 @@ MonoBehaviour:
   debugGround: 1
   direction: {x: 0, y: 0, z: 0}
   cam: {fileID: 330585545}
-  inventoryManager: {fileID: 1466636489}
   anim: {fileID: 0}
 --- !u!114 &194810313
 MonoBehaviour:
@@ -2040,12 +2044,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2db9c69fc364c14d8a689c91a9103c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  currentProps: {fileID: 0}
   currentWeapon: {fileID: 0}
   Ammo: {fileID: 0}
   anim: {fileID: 0}
   ammoUIPanel: {fileID: 0}
-  throwForwardForce: 15
-  throwUpwardForce: 5
 --- !u!114 &194810316
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2134,7 +2137,6 @@ MonoBehaviour:
   clipSize: 30
   extraAmmo: 90
   currentAmmo: 0
-  ammoDisplay: {fileID: 0}
 --- !u!114 &194810323
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2353,7 +2355,7 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: f53b997b3d8bb584f92bd890f98bff17,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: -5.244237
+      value: -4.02
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f53b997b3d8bb584f92bd890f98bff17,
         type: 3}
@@ -3663,6 +3665,62 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c6b7fb383a3534b039692b5485b6e739, type: 3}
+--- !u!1 &386740934
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 386740936}
+  - component: {fileID: 386740935}
+  m_Layer: 0
+  m_Name: UImanager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &386740935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 386740934}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dcafa5bcfce5834d97db2573d0dc6e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  scoreText: {fileID: 1204162107}
+  statusText: {fileID: 74453294}
+  hintText: {fileID: 1623279468}
+  hintDuration: 10
+  ammoPanel: {fileID: 970340972}
+  ammoText: {fileID: 6961069697464440480}
+  weaponNameText: {fileID: 1766316156}
+  levelClearedPanel: {fileID: 1319604466}
+  victoryPanel: {fileID: 2100646779}
+  saveButton: {fileID: 1387095900}
+  dontSaveButton: {fileID: 1441873072}
+  returnToMainMenuButton: {fileID: 1839027094}
+--- !u!4 &386740936
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 386740934}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 333.8119, y: 266.18054, z: 355440.28}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -4921,7 +4979,7 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: d26b34fb1d2dd2547b9bd66ed8da176d,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: -63.25373
+      value: -63.04
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d26b34fb1d2dd2547b9bd66ed8da176d,
         type: 3}
@@ -10117,7 +10175,7 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: d26b34fb1d2dd2547b9bd66ed8da176d,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: -63.25373
+      value: -62.96
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d26b34fb1d2dd2547b9bd66ed8da176d,
         type: 3}
@@ -11380,6 +11438,62 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1204383643}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1206712978
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1206712980}
+  - component: {fileID: 1206712979}
+  m_Layer: 0
+  m_Name: Tutorial text
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1206712979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206712978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adac1fc8b0f2fd3488f00da559e8e80d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  startMessage: Find the key
+  steps:
+  - label: Picked up key
+    trigger: 0
+    nameContains: Key
+    id: 0
+    message: Enter the warehouse
+  - label: Cleared level 1
+    trigger: 2
+    nameContains: 
+    id: 1
+    message: Go the other way around and bounce on the platform
+--- !u!4 &1206712980
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1206712978}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 671.824, y: 345.1583, z: -10.705973}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1240128637
 GameObject:
   m_ObjectHideFlags: 0
@@ -13140,12 +13254,6 @@ MonoBehaviour:
   - {fileID: 1154365972}
   level2Enemies: []
   level2Collider: {fileID: 1255973300}
-  statusText: {fileID: 74453294}
-  levelClearedPanel: {fileID: 1319604466}
-  saveButton: {fileID: 1387095900}
-  dontSaveButton: {fileID: 1441873072}
-  victoryPanel: {fileID: 2100646779}
-  returnToMainMenuButton: {fileID: 1839027094}
   mainSceneName: MainMenu Scene
   playerTransform: {fileID: 194810307}
   playerWeaponSwap: {fileID: 194810319}
@@ -13562,6 +13670,7 @@ GameObject:
   - component: {fileID: 1466636486}
   - component: {fileID: 1466636485}
   - component: {fileID: 1466636489}
+  - component: {fileID: 1466636490}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -13678,6 +13787,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e2008e1da1ce9b4e8f8378b42255950, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  slotCount: 6
+  cam: {fileID: 330585545}
+  allItems:
+  - {fileID: 11400000, guid: 0ebff9393389d6e4089ac086fc9b3c44, type: 2}
+  - {fileID: 11400000, guid: 7c311734a7312b444b729ca747c3a015, type: 2}
+  - {fileID: 11400000, guid: a3f12324d80c898498307b6159e05974, type: 2}
+  - {fileID: 11400000, guid: 5ce9073aa182c6d4f8ea3aa8bc4e19ae, type: 2}
+--- !u!114 &1466636490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1466636484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83d8cb8d7a015344d89b3c923fb33d8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
   slots:
   - {fileID: 289219881}
   - {fileID: 1959105860}
@@ -13685,17 +13813,11 @@ MonoBehaviour:
   - {fileID: 781963647}
   - {fileID: 2105738182}
   - {fileID: 1797318966}
-  - {fileID: 1491902087}
-  - {fileID: 756897884}
   inventoryParent: {fileID: 690706376}
   itemPrefab: {fileID: 3621165459731333078, guid: 9bab18b5cf96b1549b773d9cda9f9669,
     type: 3}
-  cam: {fileID: 330585545}
-  allItems:
-  - {fileID: 11400000, guid: 0ebff9393389d6e4089ac086fc9b3c44, type: 2}
-  - {fileID: 11400000, guid: 7c311734a7312b444b729ca747c3a015, type: 2}
-  - {fileID: 11400000, guid: a3f12324d80c898498307b6159e05974, type: 2}
-  - {fileID: 11400000, guid: 5ce9073aa182c6d4f8ea3aa8bc4e19ae, type: 2}
+  toggleKey: 9
+  dropAreaName: DropItem
 --- !u!1 &1472519984
 GameObject:
   m_ObjectHideFlags: 0
@@ -15628,7 +15750,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 90.40647, y: 31.58512}
+  m_AnchoredPosition: {x: 90.406494, y: 31.585144}
   m_SizeDelta: {x: -1221.9163, y: -509.6111}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1766103962
@@ -17000,7 +17122,6 @@ MonoBehaviour:
   clipSize: 30
   extraAmmo: 90
   currentAmmo: 0
-  ammoDisplay: {fileID: 6961069697464440480}
 --- !u!114 &1945388424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17644,7 +17765,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   currentScore: 0
-  scoreText: {fileID: 1204162107}
 --- !u!4 &1980055000
 Transform:
   m_ObjectHideFlags: 0
@@ -19047,6 +19167,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2173444255646862575, guid: da79a3a9f0c5b014f8957eb02cba655a,
+        type: 3}
+      propertyPath: leftHandHint
+      value: 
+      objectReference: {fileID: 7984490644469416472, guid: e2e5b2c9cc2c508479b5af77a7cecba2,
+        type: 3}
+    - target: {fileID: 2173444255646862575, guid: da79a3a9f0c5b014f8957eb02cba655a,
+        type: 3}
+      propertyPath: leftHandTarget
+      value: 
+      objectReference: {fileID: 5172525826414709473, guid: 37b113db945d1794cb87685af0f447ee,
+        type: 3}
     - target: {fileID: 3764460819674073474, guid: da79a3a9f0c5b014f8957eb02cba655a,
         type: 3}
       propertyPath: m_Name
@@ -21763,3 +21895,5 @@ SceneRoots:
   - {fileID: 375372752832164912}
   - {fileID: 282605357}
   - {fileID: 1449822912}
+  - {fileID: 386740936}
+  - {fileID: 1206712980}

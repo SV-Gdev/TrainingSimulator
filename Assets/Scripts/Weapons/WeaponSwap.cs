@@ -4,7 +4,6 @@ using UnityEngine;
 
 public class WeaponSwap : MonoBehaviour, IDataPersistence
 {
-   
     public static event Action<bool> OnArmedStateChanged;
     public event Action OnWeaponInventoryChanged;
 
@@ -18,8 +17,8 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
     [Header("UI References")]
     [SerializeField] private GameObject playerAmmoPanel;
-    [SerializeField] private TMPro.TextMeshProUGUI playerAmmoText;      
-    [SerializeField] private TMPro.TextMeshProUGUI weaponNameText;     
+    [SerializeField] private TMPro.TextMeshProUGUI playerAmmoText;
+    [SerializeField] private TMPro.TextMeshProUGUI weaponNameText;
 
     private WeaponManager playerWeaponManager;
     private ActionState actionState;
@@ -36,26 +35,9 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
     void Update()
     {
-       
-        if (Input.GetMouseButtonDown(0))
-        {
-            if (equippedWeapons.Count > 0 && currentWeaponIndex >= 0 && currentWeaponIndex < equippedWeapons.Count)
-            {
-                GameObject activeWeapon = equippedWeapons[currentWeaponIndex];
-                WeaponProperties props = activeWeapon != null ? activeWeapon.GetComponent<WeaponProperties>() : null;
+        // NOTE: the grenade click is handled by ActionState -> TossGrenadeState,
+        // which plays the animation the held weapon asks for (WeaponProperties.useTrigger).
 
-                if (props != null && props.category == WeaponCategory.Throwable)
-                {
-                    if (anim != null)
-                    {
-                        anim.SetTrigger("Toss");
-                    }
-                    return;
-                }
-            }
-        }
-
-        
         if (equippedWeapons.Count <= 1) return;
 
         float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -77,7 +59,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
         UpdateWeapon();
     }
 
-    
     public void EquipWeaponByName(string weaponName)
     {
         if (string.IsNullOrEmpty(weaponName)) return;
@@ -138,16 +119,13 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             currentWeaponIndex = Mathf.Clamp(currentWeaponIndex, 0, equippedWeapons.Count - 1);
             GameObject activeObj = equippedWeapons[currentWeaponIndex];
 
-            
             ItemPickable pickup = activeObj != null ? activeObj.GetComponent<ItemPickable>() : null;
             ItemSO itemSO = (pickup != null) ? pickup.itemScriptableObject : null;
 
-           
             string displayName = (itemSO != null && !string.IsNullOrEmpty(itemSO.itemName))
                 ? itemSO.itemName
                 : (activeObj != null ? activeObj.name.Replace("(Clone)", "").Trim() : "");
 
-           
             if (weaponNameText != null)
             {
                 weaponNameText.text = displayName;
@@ -155,17 +133,15 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
             if (playerAmmoPanel != null) playerAmmoPanel.SetActive(true);
 
-            if (holdingNonGun)
-            {
-                if (playerWeaponManager != null) playerWeaponManager.SetCurrentWeapon(null);
-                if (actionState != null) actionState.SetWeapon(null);
-            }
-            else
-            {
-                WeaponProperties activeProperties = activeObj != null ? activeObj.GetComponent<WeaponProperties>() : null;
-                if (playerWeaponManager != null) playerWeaponManager.SetCurrentWeapon(activeProperties);
-                if (actionState != null && playerWeaponManager != null) actionState.SetWeapon(playerWeaponManager);
-            }
+            WeaponProperties activeProperties = activeObj != null ? activeObj.GetComponent<WeaponProperties>() : null;
+
+            // Gun controller only drives firearms
+            if (playerWeaponManager != null)
+                playerWeaponManager.SetCurrentWeapon(holdingNonGun ? null : activeProperties);
+
+            // The player ALWAYS knows what it is holding (gun, grenade, melee)
+            if (actionState != null)
+                actionState.SetWeapon(activeProperties);
         }
         else
         {
@@ -267,16 +243,11 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 currentWeaponIndex = 0;
                 UpdateWeapon();
 
-               
-                InventoryManager invManager = FindObjectOfType<InventoryManager>();
-                if (invManager != null)
-                {
-                    invManager.UpdateInventoryUI();
-                }
+                // Same effect as GameEvents.InventoryRefreshRequested()
+                GameEvents.InventoryRefreshRequested();
             }
         }
     }
-
 
     public void LaunchGrenade()
     {
@@ -299,9 +270,7 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             ? props.BarrelPos.position
             : camTrans.position + (camTrans.forward * 0.8f);
 
-
         GameObject go = Instantiate(props.throwablePrefab, spawnPos, camTrans.rotation);
-
 
         Collider grenadeCollider = go.GetComponent<Collider>();
         if (grenadeCollider != null)
@@ -315,7 +284,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 Physics.IgnoreCollision(grenadeCollider, playerCollider);
             }
         }
-
 
         Rigidbody rb = go.GetComponent<Rigidbody>();
         if (rb != null)
@@ -331,7 +299,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             rb.AddForce(forceDir, ForceMode.Impulse);
         }
 
-
         Grenade grenadeScript = go.GetComponent<Grenade>();
         if (grenadeScript != null)
         {
@@ -342,10 +309,8 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             Debug.LogWarning("[WeaponSwap] Grenade script is missing on the throwable prefab!");
         }
 
-
         ConsumeCurrentThrowable();
     }
-        
 
     public void ForceWeaponRefreshAfterThrow()
     {

@@ -1,78 +1,55 @@
 using UnityEngine;
-using TMPro;
 
+/// <summary>Pure score logic + save/load. No UI references - UIManager listens to OnScoreChanged.</summary>
 public class ScoreManager : MonoBehaviour, IDataPersistence
 {
     public static ScoreManager Instance { get; private set; }
 
     [Header("Score Settings")]
     [SerializeField] private int currentScore = 0;
-    [SerializeField] private TextMeshProUGUI scoreText; // Optional UI reference
 
     private void Awake()
     {
-        // Simple singleton setup
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
     }
 
     private void OnEnable()
     {
-        // Subscribe to the static event on EnemyHealthManager
-        EnemyHealthManager.OnEnemyKilled += AddScore;
+        GameEvents.OnEnemyKilled += AddScore;
     }
 
     private void Start()
     {
-        // Register in Start() to guarantee DataPersistenceManager.Instance is fully initialized!
         if (DataPersistenceManager.Instance != null)
-        {
             DataPersistenceManager.Instance.RegisterDataPersistence(this);
-        }
+
+        GameEvents.ScoreChanged(currentScore); // initial HUD value
     }
 
     private void OnDisable()
     {
-        // Unsubscribe when disabled to prevent memory leaks
-        EnemyHealthManager.OnEnemyKilled -= AddScore;
+        GameEvents.OnEnemyKilled -= AddScore;
 
-        // Unregister from data persistence
         if (DataPersistenceManager.Instance != null)
-        {
             DataPersistenceManager.Instance.UnregisterDataPersistence(this);
-        }
     }
 
     public void LoadData(GameData data)
     {
-        // Load the saved score from GameData when loading a slot or starting a new game
-        this.currentScore = data.totalScore;
-        UpdateUI();
+        currentScore = data.totalScore;
+        GameEvents.ScoreChanged(currentScore);
     }
 
     public void SaveData(ref GameData data)
     {
-        // Write the current score into GameData whenever the game saves
-        data.totalScore = this.currentScore;
+        data.totalScore = currentScore;
     }
 
     public void AddScore(int amount)
     {
         currentScore += amount;
-        UpdateUI();
-        Debug.Log($"[ScoreManager] Score added: {amount}. Current Score: {currentScore}");
-    }
-
-    private void UpdateUI()
-    {
-        if (scoreText != null)
-        {
-            scoreText.text = $"Score: {currentScore}";
-        }
+        GameEvents.ScoreChanged(currentScore);
     }
 
     public int GetScore() => currentScore;
