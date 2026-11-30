@@ -35,9 +35,7 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
     void Update()
     {
-        // NOTE: the grenade click is handled by ActionState -> TossGrenadeState,
-        // which plays the animation the held weapon asks for (WeaponProperties.useTrigger).
-
+       
         if (equippedWeapons.Count <= 1) return;
 
         float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -135,11 +133,11 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
             WeaponProperties activeProperties = activeObj != null ? activeObj.GetComponent<WeaponProperties>() : null;
 
-            // Gun controller only drives firearms
+            
             if (playerWeaponManager != null)
                 playerWeaponManager.SetCurrentWeapon(holdingNonGun ? null : activeProperties);
 
-            // The player ALWAYS knows what it is holding (gun, grenade, melee)
+           
             if (actionState != null)
                 actionState.SetWeapon(activeProperties);
         }
@@ -243,7 +241,7 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 currentWeaponIndex = 0;
                 UpdateWeapon();
 
-                // Same effect as GameEvents.InventoryRefreshRequested()
+               
                 GameEvents.InventoryRefreshRequested();
             }
         }

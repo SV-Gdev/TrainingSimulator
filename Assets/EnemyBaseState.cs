@@ -1,6 +1,6 @@
 public abstract class EnemyBaseState
 {
-    // Every state holds a reference back to the owner
+   
     protected EnemyStateMachine owner;
 
     public EnemyBaseState(EnemyStateMachine owner)

@@ -15,11 +15,11 @@ public class PlayerHealth : MonoBehaviour, IDataPersistence
     public Button restartButton;
 
     [Header("Instant Death Hazard")]
-    [SerializeField] private BoxCollider instantDeathCollider; // Drag your hazard's Box Collider here
+    [SerializeField] private BoxCollider instantDeathCollider; 
 
     private bool isDead = false;
 
-    // Reduced delay for standard hits
+   
     private float damageCooldown = 0.5f;
     private float lastDamageTime;
 
@@ -80,7 +80,6 @@ public class PlayerHealth : MonoBehaviour, IDataPersistence
     {
         if (isDead) return;
 
-        // Triggers instant death if the player touches the referenced box collider
         if (instantDeathCollider != null && other == instantDeathCollider)
         {
             Die();
@@ -91,7 +90,6 @@ public class PlayerHealth : MonoBehaviour, IDataPersistence
     {
         if (isDead) return;
 
-        // Collides instant death if the player touches the referenced box collider
         if (instantDeathCollider != null && collision.collider == instantDeathCollider)
         {
             Die();
@@ -108,7 +106,6 @@ public class PlayerHealth : MonoBehaviour, IDataPersistence
         ApplyDamage(amount);
     }
 
-    // Dedicated method for continuous environmental hazards (like lasers) that bypasses standard hit cooldowns
     public void TakeContinuousDamage(int amount)
     {
         if (isDead) return;
@@ -138,7 +135,6 @@ public class PlayerHealth : MonoBehaviour, IDataPersistence
 
         Time.timeScale = 0f;
 
-        // Unlock and show cursor so the Restart button can be clicked
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }

@@ -150,7 +150,7 @@ public class DataPersistenceManager : MonoBehaviour
             NewGame();
         }
 
-        // Iterate directly over registered objects copy
+    
         List<IDataPersistence> objects = new List<IDataPersistence>(dataPersistenceObjects);
        
 
@@ -174,7 +174,7 @@ public class DataPersistenceManager : MonoBehaviour
     {
         if (this.gameData == null) return;
 
-        // Iterate directly over registered objects copy
+        
         foreach (IDataPersistence obj in new List<IDataPersistence>(dataPersistenceObjects))
         {
             try

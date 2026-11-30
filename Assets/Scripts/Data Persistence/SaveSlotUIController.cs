@@ -103,7 +103,7 @@ public class SaveSlotUIController : MonoBehaviour
             DataPersistenceManager.Instance.ChangeSelectedProfileSlot(slotID);
             string filePath = Path.Combine(Application.persistentDataPath, $"slot{slotID}.json");
 
-            // If a save file exists, load it directly unless explicit new game sequence was forced
+            
             if (File.Exists(filePath) && isLoadingGame)
             {
                 Debug.Log($"[Slots UI] Loading saved progress on Slot {slotID}.");

@@ -23,7 +23,6 @@ public class EnemyPatrolState : EnemyBaseState
         currentWaypoint = null;
         lastPosition = owner.transform.position;
 
-        // FIX 1: Safety check before modifying agent properties (Fixes "Resume" error)
         if (owner.agent != null && owner.agent.isActiveAndEnabled && owner.agent.isOnNavMesh)
         {
             owner.agent.isStopped = false;
@@ -65,7 +64,6 @@ public class EnemyPatrolState : EnemyBaseState
                 : -1f;
         }
 
-        // Safety check before checking path status
         if (owner.agent != null && owner.agent.isActiveAndEnabled && owner.agent.isOnNavMesh)
         {
             if (owner.agent.pathPending) return;
@@ -82,7 +80,6 @@ public class EnemyPatrolState : EnemyBaseState
             {
                 arriving = true;
 
-                // FIX 2: Safety check before resetting path (Fixes "ResetPath" error)
                 if (owner.agent != null && owner.agent.isActiveAndEnabled && owner.agent.isOnNavMesh)
                 {
                     owner.agent.ResetPath();
@@ -127,7 +124,6 @@ public class EnemyPatrolState : EnemyBaseState
 
         currentWaypoint = next;
 
-        // FIX 3: Safety check before setting destination (Fixes "SetDestination" error)
         if (owner.agent != null && owner.agent.isActiveAndEnabled && owner.agent.isOnNavMesh)
         {
             owner.agent.SetDestination(currentWaypoint.position);

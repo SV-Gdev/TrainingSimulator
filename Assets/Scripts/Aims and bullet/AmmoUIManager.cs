@@ -39,7 +39,7 @@ public class AmmoUIManager : MonoBehaviour
 
     private void ToggleUIVisibility(bool isArmed)
     {
-        // Turn the visual panel on or off
+       
         if (ammoPanel != null)
         {
             ammoPanel.SetActive(isArmed);

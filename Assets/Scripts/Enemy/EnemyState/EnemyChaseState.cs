@@ -11,8 +11,7 @@ public class EnemyChaseState : EnemyBaseState
 
     public override void Enter(float context)
     {
-        // FIX: Reset timers every time the enemy starts chasing!
-        // This ensures they don't instantly give up because of old memory.
+        
         lostTimer = 0f;
         updateTimer = 0f;
 
@@ -21,7 +20,7 @@ public class EnemyChaseState : EnemyBaseState
             owner.agent.isStopped = false;
         }
 
-        // Trigger the chase animation
+      
         if (owner != null && owner.animator != null)
         {
             owner.animator.Play("Chase", 0, 0f);

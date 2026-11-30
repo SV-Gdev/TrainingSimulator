@@ -4,12 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
-/// Event-driven enemy health system. No singleton, no public API.
-/// LISTENS:  OnEnemyRegisterRequested / OnEnemyUnregisterRequested /
-///           OnEnemyDamageRequested / OnEnemyKnockbackRequested
-/// RAISES:   OnEnemyDamaged / OnEnemyDied / OnEnemyKilled(points)
-/// </summary>
+
 public class EnemyHealthManager : MonoBehaviour
 {
     [Serializable]
@@ -39,7 +34,6 @@ public class EnemyHealthManager : MonoBehaviour
 
     private readonly Dictionary<GameObject, EnemyTargetData> enemyLookup = new Dictionary<GameObject, EnemyTargetData>();
 
-    // ------------------------------------------------------------------
     private void OnEnable()
     {
         GameEvents.OnEnemyRegisterRequested += HandleRegister;
@@ -56,19 +50,16 @@ public class EnemyHealthManager : MonoBehaviour
         GameEvents.OnEnemyKnockbackRequested -= HandleKnockback;
     }
 
-    // Start (not Awake) so every OnEnable subscription already exists.
     private void Start()
     {
         foreach (var e in enemyList.ToArray())
             Init(e);
     }
 
-    // ================== Registration ==================
     private void HandleRegister(EnemyRegistration r)
     {
         if (r == null || r.enemy == null) return;
 
-        // Re-registering (pooling / respawn) resets the existing entry
         if (enemyLookup.TryGetValue(r.enemy, out var existing))
         {
             existing.isArmor = r.isArmor;
@@ -87,7 +78,7 @@ public class EnemyHealthManager : MonoBehaviour
             maxArmor = r.maxArmor,
             scoreValue = r.scoreValue
         };
-        enemyList.Add(data);   // visible in Inspector during play
+        enemyList.Add(data);  
         Init(data);
     }
 
@@ -115,7 +106,6 @@ public class EnemyHealthManager : MonoBehaviour
         enemyLookup[e.enemyGameObject] = e;
     }
 
-    // ================== Damage ==================
     private void HandleDamage(GameObject hitObject, float damage)
     {
         EnemyTargetData enemy = GetEnemyData(hitObject);
@@ -126,7 +116,7 @@ public class EnemyHealthManager : MonoBehaviour
             enemy.currentArmor -= damage;
             if (enemy.currentArmor < 0)
             {
-                enemy.currentHealth += enemy.currentArmor; // overflow damage
+                enemy.currentHealth += enemy.currentArmor; 
                 enemy.currentArmor = 0;
             }
         }
@@ -156,13 +146,12 @@ public class EnemyHealthManager : MonoBehaviour
             enemy.knockbackRoutine = null;
         }
 
-        GameEvents.EnemyKilled(enemy.scoreValue);        // ScoreManager listens
-        GameEvents.EnemyDied(enemy.enemyGameObject);     // VFX / sound / quests etc.
+        GameEvents.EnemyKilled(enemy.scoreValue);       
+        GameEvents.EnemyDied(enemy.enemyGameObject);     
 
         enemy.enemyGameObject.SetActive(false);
     }
 
-    // ================== Knockback ==================
     private void HandleKnockback(Vector3 pos, float force, float radius, float upward, GameObject target)
     {
         EnemyTargetData enemy = GetEnemyData(target);
@@ -176,7 +165,6 @@ public class EnemyHealthManager : MonoBehaviour
             enemy.rb.AddExplosionForce(force, pos, radius, upward, ForceMode.Impulse);
         }
 
-        // Per-enemy routine: knocking one enemy back no longer cancels the others
         if (enemy.knockbackRoutine != null) StopCoroutine(enemy.knockbackRoutine);
         enemy.knockbackRoutine = StartCoroutine(RestoreNavigationRoutine(enemy));
     }
@@ -205,18 +193,18 @@ public class EnemyHealthManager : MonoBehaviour
             if (NavMesh.SamplePosition(enemy.enemyGameObject.transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
                 enemy.agent.Warp(hit.position);
             else
-                Debug.LogWarning($"[EnemyHealthManager] {enemy.enemyGameObject.name} landed too far off the NavMesh!");
+                Debug.LogWarning($" {enemy.enemyGameObject.name} landed far on nave mesh");
         }
 
         enemy.knockbackRoutine = null;
     }
 
-    // ================== Lookup ==================
+  
     private EnemyTargetData GetEnemyData(GameObject target)
     {
         if (target == null) return null;
 
-        // Walks up parents so hits on child colliders still resolve to the enemy root
+      
         Transform curr = target.transform;
         while (curr != null)
         {

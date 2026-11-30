@@ -14,14 +14,12 @@ public class WeaponClassManager : MonoBehaviour
 
         if (actions == null) actions = GetComponent<ActionState>();
 
-        // IK targets (these WeaponManager properties already read from currentWeapon)
         if (leftHandIK != null)
         {
             leftHandIK.data.target = weaponManager.leftHandTarget;
             leftHandIK.data.hint = weaponManager.leftHandHint;
         }
 
-        // Pass the WeaponProperties, not the WeaponManager
         if (actions != null)
             actions.SetWeapon(weaponManager.currentWeapon);
     }

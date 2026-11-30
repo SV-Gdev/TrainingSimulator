@@ -2,21 +2,16 @@
 using System.Linq;
 using UnityEngine;
 
-/// <summary>
-/// Inventory DATA + save/load + weapon sync. No UI references at all.
-/// LISTENS: OnItemPickupRequested / OnInventoryMoveRequested / OnInventoryDropRequested / OnInventoryRefreshRequested
-/// RAISES:  OnInventoryChanged (snapshot for InventoryUI), HintMessage ("Inventory full")
-/// </summary>
+
 public class InventoryManager : MonoBehaviour, IDataPersistence
 {
     [SerializeField] int slotCount = 20;
-    [SerializeField] Camera cam;   // used to find where to drop an item in the world
+    [SerializeField] Camera cam; 
 
     [Header("Save System")]
     [SerializeField] ItemSO[] allItems;
 
-    ItemSO[] items;   // the actual inventory: one entry per slot, null = empty
-
+    ItemSO[] items;  
     static readonly float[] RestorePassTimes = { 0.3f, 1.0f, 2.0f };
     const float MaxWaitForSwapper = 5f;
 
@@ -33,7 +28,7 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
 
     void Start()
     {
-        RaiseChanged();   // first snapshot for the UI
+        RaiseChanged();   
     }
 
     private void OnEnable()
@@ -65,7 +60,6 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
 
     void RaiseChanged() => GameEvents.InventoryChanged(items);
 
-    // ===================== Save / Load =====================
     public void SaveData(ref GameData data)
     {
         List<string> names = new List<string>();
@@ -265,7 +259,6 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
     }
 #endif
 
-    // ===================== Queries =====================
     public bool HasItem(ItemSO itemData)
     {
         if (itemData == null || items == null) return false;
@@ -285,8 +278,6 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
         return -1;
     }
 
-    // ===================== Event handlers =====================
-    // Public so existing callers (PlayerMovement) keep working; also fired by OnItemPickupRequested.
     public void ItemPicked(GameObject pickedItem)
     {
         if (pickedItem == null) return;
@@ -324,7 +315,7 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
             items[from] = items[to];
             items[to] = temp;
         }
-        RaiseChanged();   // always answer, so the UI re-syncs even if the move was invalid
+        RaiseChanged(); 
     }
 
     void HandleDrop(int slot, Vector2 screenPos)
@@ -357,8 +348,6 @@ public class InventoryManager : MonoBehaviour, IDataPersistence
         RaiseChanged();
     }
 
-    // Removes inventory entries whose weapon no longer exists in WeaponSwap (e.g. grenade thrown).
-    // Public name kept so WeaponSwap's existing call still works; GameEvents.InventoryRefreshRequested() does the same.
     public void UpdateInventoryUI()
     {
         WeaponSwap swapper = FindObjectOfType<WeaponSwap>();

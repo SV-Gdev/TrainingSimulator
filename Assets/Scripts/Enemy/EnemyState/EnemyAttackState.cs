@@ -4,25 +4,20 @@ public class EnemyAttackState : EnemyBaseState
 {
     float attackTimer;
     float attackCooldown = 1.0f;
-    bool isAttacking;
 
     public EnemyAttackState(EnemyStateMachine owner) : base(owner) { }
 
     public override void Enter(float context)
     {
-        
         attackTimer = 0f;
-        isAttacking = false;
 
         owner.agent.ResetPath();
         owner.agent.velocity = Vector3.zero;
         owner.agent.isStopped = true;
 
-        
         owner.IsCurrentlyAttacking = true;
 
         owner.animator.Play("Attack", 0, 0f);
-        Debug.Log("[Attack] Enter");
     }
 
     public override void Update()
@@ -41,16 +36,15 @@ public class EnemyAttackState : EnemyBaseState
 
         attackTimer += Time.deltaTime;
 
-      
         if (attackTimer >= attackCooldown)
         {
             attackTimer = 0f;
-            PerformAttack();
 
-          
+           
+            owner.PerformAttack();
+
             owner.IsCurrentlyAttacking = false;
 
-         
             if (distToPlayer > owner.loseRange)
             {
                 owner.SwitchState(owner.PatrolState);
@@ -64,17 +58,7 @@ public class EnemyAttackState : EnemyBaseState
 
     public override void Exit()
     {
-        isAttacking = false;
         owner.IsCurrentlyAttacking = false;
         owner.agent.isStopped = false;
-    }
-
-    void PerformAttack()
-    {
-        Debug.Log("[Attack] Hit player");
-
-        PlayerHealth health = owner.player.GetComponent<PlayerHealth>();
-        if (health != null)
-            health.TakeDamage(owner.attackDamage);
     }
 }

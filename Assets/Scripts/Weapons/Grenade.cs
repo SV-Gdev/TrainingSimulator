@@ -1,11 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Event-driven grenade. No reference to EnemyHealthManager or EnemyStateMachine.
-/// RAISES:  OnEnemyDamageRequested, OnEnemyKnockbackRequested, OnGrenadeExploded
-/// LISTENS: OnLevelCleared / OnVictory (removes live grenades when a level ends)
-/// </summary>
+
 public class Grenade : MonoBehaviour
 {
     [Header("Timer Settings")]
@@ -90,7 +86,7 @@ public class Grenade : MonoBehaviour
             Destroy(spawnedParticle, 2f);
         }
 
-        // Camera shake / sound / etc. can listen to this - the grenade doesn't care who does
+        
         GameEvents.GrenadeExploded(transform.position, radius);
 
         Collider[] colliders = Physics.OverlapSphere(transform.position, radius);
@@ -104,7 +100,7 @@ public class Grenade : MonoBehaviour
             float falloffFactor = Mathf.Clamp01(1f - (distance / radius));
             float finalPushForce = pushbackForce * falloffFactor;
 
-            // --- Physics pushback for any rigidbody ---
+           
             Rigidbody rb = nearbyObject.GetComponentInParent<Rigidbody>();
 
             if (rb != null && !processedRigidbodies.Contains(rb))
@@ -116,16 +112,14 @@ public class Grenade : MonoBehaviour
                 rb.AddExplosionForce(finalPushForce, transform.position, radius, upwardModifier, pushbackMode);
             }
 
-            // --- Damage + knockback requests ---
-            // Dedupe per body so an enemy with several colliders only takes ONE hit.
+           
             GameObject target = rb != null ? rb.gameObject : nearbyObject.gameObject;
             if (processedTargets.Contains(target)) continue;
             processedTargets.Add(target);
 
             int finalDamage = Mathf.RoundToInt(maxDamage * falloffFactor);
 
-            // EnemyHealthManager ignores anything that isn't a registered enemy,
-            // and alerts the enemy's state machine itself if it survives.
+           
             GameEvents.EnemyDamageRequested(target, finalDamage);
             GameEvents.EnemyKnockbackRequested(transform.position, finalPushForce, radius, upwardModifier, target);
         }

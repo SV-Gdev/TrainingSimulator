@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Event-driven bullet. No reference to EnemyHealthManager or EnemyStateMachine.
-/// RAISES:  OnEnemyDamageRequested (damage), OnBulletHit (for VFX / sound / decals)
-/// LISTENS: OnLevelCleared / OnVictory (despawns stray bullets)
-/// </summary>
+
 public class Bullet : MonoBehaviour
 {
     [SerializeField] private float timeToDestroy = 3f;
@@ -27,7 +23,7 @@ public class Bullet : MonoBehaviour
 
     private void Start()
     {
-        // Lock in damage at spawn so switching weapons mid-flight can't change it
+       
         damage = weapon != null ? weapon.damage : 0f;
         Destroy(gameObject, timeToDestroy);
     }
@@ -41,8 +37,7 @@ public class Bullet : MonoBehaviour
         ContactPoint contact = collision.GetContact(0);
         GameEvents.BulletHit(contact.point, contact.normal, collision.gameObject);
 
-        // EnemyHealthManager decides if it's an enemy, applies armor/health,
-        // and alerts the enemy's state machine if it survives.
+      
         if (damage > 0f)
             GameEvents.EnemyDamageRequested(collision.gameObject, damage);
 

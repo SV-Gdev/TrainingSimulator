@@ -3,19 +3,19 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Single owner of ALL HUD/panels. It only listens to GameEvents - no gameplay script
-/// needs a reference to any UI element.
-/// </summary>
-public class UIManager : MonoBehaviour
-{
-    public static UIManager Instance { get; private set; }
 
+public class UIManager : Singleton<UIManager>
+{
     [Header("HUD")]
     [SerializeField] private TMP_Text scoreText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private float hintDuration = 2.5f;
+
+    [Header("Which temporary hints are allowed to appear")]
+    [SerializeField] private bool showPickupHint = false;  
+    [SerializeField] private bool showDoorHint = false;    
+    [SerializeField] private bool showSavedHint = true;     
 
     [Header("Weapon HUD")]
     [SerializeField] private GameObject ammoPanel;
@@ -32,13 +32,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button returnToMainMenuButton;
 
     private Coroutine hintRoutine;
-    private string tutorialMessage = "";   // persistent guide text shown when no temporary hint is active
-
-    private void Awake()
-    {
-        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-        Instance = this;
-    }
+    private string tutorialMessage = "";   
 
     private void OnEnable()
     {
@@ -76,17 +70,17 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
-        // Buttons only RAISE events; GameManager decides what to do.
+       
         if (saveButton) saveButton.onClick.AddListener(GameEvents.SaveRequested);
         if (dontSaveButton) dontSaveButton.onClick.AddListener(GameEvents.DontSaveRequested);
         if (returnToMainMenuButton) returnToMainMenuButton.onClick.AddListener(GameEvents.ReturnToMenuRequested);
 
         HidePanels();
         if (ammoPanel) ammoPanel.SetActive(false);
-        if (hintText) hintText.text = tutorialMessage;   // works whichever Start runs first
+        if (hintText) hintText.text = tutorialMessage;  
     }
 
-    // ---------------- Handlers ----------------
+    
     private void HandleScore(int total)
     {
         if (scoreText) scoreText.text = $"Score: {total}";
@@ -105,7 +99,7 @@ public class UIManager : MonoBehaviour
 
     private void HandleWeaponPickedUp(string weaponName)
     {
-        ShowHint($"Picked up: {weaponName}");
+        if (showPickupHint) ShowHint($"Picked up: {weaponName}");
     }
 
     private void HandleStatus(string text)
@@ -125,12 +119,15 @@ public class UIManager : MonoBehaviour
 
     private void HandleDoor(int id, bool open)
     {
-        ShowHint($"Warehouse {id} {(open ? "opened" : "closed")}");
+        if (showDoorHint) ShowHint($"Warehouse {id} {(open ? "opened" : "closed")}");
     }
 
-    private void HandleGameSaved() => ShowHint("Game Saved");
+    private void HandleGameSaved()
+    {
+        if (showSavedHint) ShowHint("Game Saved");
+    }
 
-    // Tutorial text replaces the hint text, unless a temporary hint is currently showing
+   
     private void HandleTutorialText(string text)
     {
         tutorialMessage = text ?? "";
@@ -153,8 +150,8 @@ public class UIManager : MonoBehaviour
     private IEnumerator HintRoutine(string msg)
     {
         hintText.text = msg;
-        yield return new WaitForSecondsRealtime(hintDuration); // works while timeScale = 0
-        hintText.text = tutorialMessage;   // fall back to the tutorial text instead of blank
+        yield return new WaitForSecondsRealtime(hintDuration);
+        hintText.text = tutorialMessage;   
         hintRoutine = null;
     }
 }

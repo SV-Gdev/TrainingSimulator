@@ -2,19 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Guides the player. LISTENS to gameplay events and RAISES GameEvents.TutorialTextChanged;
-/// UIManager shows that text in the hint text. This script holds no UI references.
-/// Steps are ordered: a trigger only counts if its step comes AFTER the current one,
-/// so the text never jumps backwards.
-/// </summary>
 public class TutorialText : MonoBehaviour
 {
     public enum TriggerType
     {
-        WeaponPickedUp,   // matches item name (contains)
-        DoorOpened,       // matches warehouse id (0 = any)
-        LevelCleared,     // matches level number (0 = any)
+        WeaponPickedUp,   
+        DoorOpened,       
+        LevelCleared,    
         Victory
     }
 
@@ -61,17 +55,14 @@ public class TutorialText : MonoBehaviour
 
     private void Start()
     {
-        // Start (not OnEnable) so UIManager has already subscribed
         GameEvents.TutorialTextChanged(startMessage);
     }
 
-    // ---------------- Event handlers ----------------
     private void HandleWeaponPickedUp(string itemName) => Evaluate(TriggerType.WeaponPickedUp, itemName, 0);
     private void HandleDoorToggled(int doorId, bool open) { if (open) Evaluate(TriggerType.DoorOpened, "", doorId); }
     private void HandleLevelCleared(int level) => Evaluate(TriggerType.LevelCleared, "", level);
     private void HandleVictory() => Evaluate(TriggerType.Victory, "", 0);
 
-    // ---------------- Logic ----------------
     private void Evaluate(TriggerType type, string itemName, int id)
     {
         for (int i = currentIndex + 1; i < steps.Count; i++)
@@ -79,7 +70,7 @@ public class TutorialText : MonoBehaviour
             if (!Matches(steps[i], type, itemName, id)) continue;
 
             currentIndex = i;
-            GameEvents.TutorialTextChanged(steps[i].message);   // "" clears the text
+            GameEvents.TutorialTextChanged(steps[i].message);   
             return;
         }
     }

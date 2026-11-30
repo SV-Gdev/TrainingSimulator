@@ -34,26 +34,26 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
     public LayerMask groundMask;
     public LayerMask weaponCheckMask;
 
-    [Header("Smooth Movement (Lerp)")]
-    [Tooltip("How fast the movement input ramps toward the pressed keys. Higher = snappier, lower = floatier.")]
+    [Header("Smooth Movement")]
+    [Tooltip("How fast the movement input ramps toward the pressed keys.")]
     public float inputSmoothing = 12f;
-    [Tooltip("How fast the Animator parameters (vinput / hrinput) blend between values.")]
+    [Tooltip("How fast the Animator parameters blend between values.")]
     public float animationSmoothing = 10f;
-    [Tooltip("How fast the player glides to a stop when no keys are pressed (non-slippery ground).")]
+    [Tooltip("How fast the player glides to a stop when no keys are pressed.")]
     public float stopSmoothing = 10f;
-    [Tooltip("How fast speed / drag change when stepping onto a different surface.")]
+    [Tooltip("How fast speed change when stepping onto a different surface.")]
     public float surfaceChangeSmoothing = 8f;
     [Tooltip("Rigidbody Interpolation removes visual stutter when moving in FixedUpdate.")]
     public bool forceInterpolation = true;
 
     [Header("Dynamic Friction -> speed, drag, sliding")]
-    [Tooltip("Friction treated as 'normal ground' (Unity's default material is 0.6)")]
+    [Tooltip("Friction treated as normal ground")]
     public float referenceFriction = 0.6f;
     [Tooltip("At or below this combined dynamic friction the player keeps sliding when no keys are pressed")]
     public float slipperyThreshold = 0.2f;
     public float groundAcceleration = 6f;
     public float slipperyAcceleration = 4f;
-    [Tooltip("Sorted automatically by friction. Values between points are interpolated.")]
+    [Tooltip("Sorted automatically by friction.")]
     public List<FrictionPoint> frictionProfile = new List<FrictionPoint>
     {
         new FrictionPoint { friction = 0f,    speedMultiplier = 1.5f,   extraDrag = 0.3f },
@@ -80,15 +80,13 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
     private Rigidbody rb;
     private Collider bodyCollider;
 
-    // Raw keyboard input (snaps instantly)
+    
     private float rawHorizontal;
     private float rawVertical;
 
-    // Smoothed input used for movement
     private float horizontalInput;
     private float verticalInput;
 
-    // Smoothed input fed to the Animator
     private float animHorizontal;
     private float animVertical;
 
@@ -171,13 +169,12 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
         data.playerPosition = transform.position;
     }
 
-    // Frame-rate independent lerp factor
+    
     static float LerpFactor(float speed, float dt)
     {
         return 1f - Mathf.Exp(-speed * dt);
     }
 
-    // Lerp toward target and land exactly on 0 when released (so states see a clean "no input")
     static float SmoothAxis(float current, float target, float speed, float dt)
     {
         float v = Mathf.Lerp(current, target, LerpFactor(speed, dt));
@@ -192,11 +189,11 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
 
         float dt = Time.deltaTime;
 
-        // Smoothed input for movement
+       
         horizontalInput = SmoothAxis(horizontalInput, rawHorizontal, inputSmoothing, dt);
         verticalInput = SmoothAxis(verticalInput, rawVertical, inputSmoothing, dt);
 
-        // Separately smoothed input for animation blending
+      
         animHorizontal = SmoothAxis(animHorizontal, rawHorizontal, animationSmoothing, dt);
         animVertical = SmoothAxis(animVertical, rawVertical, animationSmoothing, dt);
 
@@ -216,8 +213,6 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
             rb.AddForce(Vector3.up * jumpForce * boost, ForceMode.Impulse);
         }
 
-        // Pick up: the player only looks at what's in front of it and RAISES a request.
-        // InventoryManager listens to OnItemPickupRequested and does all the inventory work.
         if (Input.GetKeyDown(KeyCode.E))
         {
             Camera targetCamera = cam != null ? cam : Camera.main;
@@ -265,14 +260,13 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
     {
         if (rb == null) return;
 
-        // Smoothed direction: magnitude ramps 0 -> 1 instead of snapping (no Normalize on partial input)
         direction = Vector3.ClampMagnitude(transform.right * horizontalInput + transform.forward * verticalInput, 1f);
 
         bool noInput = Mathf.Abs(rawHorizontal) <= 0.01f && Mathf.Abs(rawVertical) <= 0.01f;
 
         if (noInput)
         {
-            // Glide to a stop instead of zeroing velocity in one frame
+            
             if (!isSlippery)
             {
                 Vector3 hv = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
@@ -411,7 +405,7 @@ public class PlayerMovement : MonoBehaviour, IDataPersistence
         isSlippery = surface != null && combinedDynamic <= slipperyThreshold;
         currentBounciness = combinedBounce;
 
-        // Smooth speed / drag changes when crossing surfaces instead of snapping
+      
         float surfaceT = LerpFactor(surfaceChangeSmoothing, Time.deltaTime);
         currentMoveSpeed = Mathf.Lerp(currentMoveSpeed, baseMoveSpeed * speedMultiplier, surfaceT);
         if (rb != null) rb.drag = Mathf.Lerp(rb.drag, defaultDrag + extraDrag, surfaceT);

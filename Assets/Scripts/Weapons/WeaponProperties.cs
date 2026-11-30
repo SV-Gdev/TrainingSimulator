@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public enum WeaponCategory
@@ -31,7 +32,9 @@ public class WeaponProperties : MonoBehaviour
     public string reloadTrigger = "Reload";
     [Tooltip("Animator layer index the reload clip lives on.")]
     public int reloadLayer = 1;
-    [Tooltip("Animator trigger the player fires when using this weapon (e.g. 'Toss' for grenades).")]
+    [Tooltip("Seconds until the ammo is actually refilled (match your reload clip length).")]
+    public float reloadDuration = 1.5f;
+    [Tooltip("Animator trigger the player fires when using this weapon (e.g. 'Toss' for grenades). Ignored for firearms.")]
     public string useTrigger = "Toss";
 
     [Header("Shared Prefabs & Audio")]
@@ -45,4 +48,68 @@ public class WeaponProperties : MonoBehaviour
 
     [Header("Components")]
     public weaponAmmo Ammo;
+
+    private bool isReloading;
+    private Coroutine reloadRoutine;
+
+    public bool IsReloading => isReloading;
+
+    private void OnEnable()
+    {
+        GameEvents.OnWeaponActionRequested += HandleAction;
+    }
+
+    private void OnDisable()
+    {
+        GameEvents.OnWeaponActionRequested -= HandleAction;
+
+        if (reloadRoutine != null) StopCoroutine(reloadRoutine);
+        reloadRoutine = null;
+        isReloading = false;
+    }
+
+    private void HandleAction(WeaponProperties target, WeaponAction action)
+    {
+        if (target != this) return;  
+
+        switch (action)
+        {
+            case WeaponAction.Reload: TryReload(); break;
+            case WeaponAction.Use: TryUse(); break;
+        }
+    }
+
+    private void TryReload()
+    {
+        if (category != WeaponCategory.Firearm) return;
+        if (isReloading) return;
+        if (Ammo == null || Ammo.currentAmmo >= Ammo.clipSize || Ammo.extraAmmo <= 0) return;
+
+        if (string.IsNullOrEmpty(reloadTrigger))
+        {
+            Ammo.Reload();
+            return;
+        }
+
+        isReloading = true;
+        GameEvents.PlayerAnimationRequested(reloadTrigger, reloadLayer, reloadDuration);  
+        reloadRoutine = StartCoroutine(FinishReload());
+    }
+
+    private IEnumerator FinishReload()
+    {
+        yield return new WaitForSeconds(reloadDuration);
+
+        if (Ammo != null) Ammo.Reload();
+        isReloading = false;
+        reloadRoutine = null;
+    }
+
+    private void TryUse()
+    {
+        if (category == WeaponCategory.Firearm) return;
+        if (string.IsNullOrEmpty(useTrigger)) return;
+
+        GameEvents.PlayerAnimationRequested(useTrigger, -1, 0f);
+    }
 }

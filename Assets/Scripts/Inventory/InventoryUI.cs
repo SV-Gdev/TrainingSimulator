@@ -1,20 +1,12 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>
-/// Everything visual about the inventory: slots, item icons, open/close, drag & drop.
-/// Holds NO inventory data - it draws whatever InventoryManager sends via GameEvents.
-/// LISTENS: OnInventoryChanged
-/// RAISES:  OnInventoryMoveRequested, OnInventoryDropRequested, OnInventoryToggled
-///
-/// Put this on the SAME GameObject the old InventoryManager was on (so pointer events keep
-/// arriving) - NOT on 'inventoryParent', because that object gets deactivated.
-/// </summary>
+
 public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
     [SerializeField] GameObject[] slots = new GameObject[20];
     [SerializeField] GameObject inventoryParent;
-    [SerializeField] GameObject itemPrefab;   // must have an InventoryItem component on its ROOT
+    [SerializeField] GameObject itemPrefab;  
     [SerializeField] KeyCode toggleKey = KeyCode.Tab;
     [SerializeField] string dropAreaName = "DropItem";
 
@@ -44,12 +36,10 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         if (draggedObject != null)
             draggedObject.transform.position = Input.mousePosition;
 
-        // Don't open the inventory behind a paused panel (level cleared / victory)
         if (Input.GetKeyDown(toggleKey) && Time.timeScale > 0f)
             SetOpen(!isOpen, true);
     }
 
-    // ---------------- Open / close ----------------
     private void SetOpen(bool open, bool touchCursor)
     {
         if (!open && draggedObject != null) ReturnDragged();
@@ -63,7 +53,6 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         GameEvents.InventoryToggled(open);
     }
 
-    // ---------------- Drawing ----------------
     private void Render(ItemSO[] snapshot)
     {
         lastSnapshot = snapshot;
@@ -71,7 +60,7 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
         for (int i = 0; i < slots.Length; i++)
         {
-            if (i == dragFromIndex) continue;   // that item is in the player's hand right now
+            if (i == dragFromIndex) continue; 
             if (slots[i] == null) continue;
 
             InventorySlot slot = slots[i].GetComponent<InventorySlot>();
@@ -80,7 +69,7 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
             ItemSO desired = i < snapshot.Length ? snapshot[i] : null;
             ItemSO shown = GetItemData(slot.HeldItem);
 
-            if (shown == desired) continue;   // already correct, leave it alone
+            if (shown == desired) continue; 
 
             if (slot.HeldItem != null)
             {
@@ -92,13 +81,13 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
             {
                 if (itemPrefab == null)
                 {
-                    Debug.LogError("[InventoryUI] Item Prefab is not assigned!", this);
+                    
                     continue;
                 }
 
                 if (inventoryParent == null)
                 {
-                    Debug.LogError("[InventoryUI] Inventory Parent is not assigned!", this);
+                   
                     continue;
                 }
 
@@ -125,7 +114,7 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         return ui != null ? ui.ItemScriptableObject : null;
     }
 
-    // ---------------- Drag & drop ----------------
+  
     private int SlotIndexOf(GameObject clicked)
     {
         if (clicked == null) return -1;
@@ -162,7 +151,7 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
         if (to >= 0 && to != from)
         {
-            // Swap: the manager updates the data and sends a fresh snapshot
+            
             EndDrag(destroyObject: true);
             GameEvents.InventoryMoveRequested(from, to);
         }
@@ -173,7 +162,7 @@ public class InventoryUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         }
         else
         {
-            ReturnDragged();   // same slot, empty space, or pointer over nothing
+            ReturnDragged();   
         }
     }
 

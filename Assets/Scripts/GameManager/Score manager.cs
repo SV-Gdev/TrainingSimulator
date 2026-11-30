@@ -1,18 +1,9 @@
 using UnityEngine;
 
-/// <summary>Pure score logic + save/load. No UI references - UIManager listens to OnScoreChanged.</summary>
-public class ScoreManager : MonoBehaviour, IDataPersistence
+public class ScoreManager : Singleton<ScoreManager>, IDataPersistence
 {
-    public static ScoreManager Instance { get; private set; }
-
     [Header("Score Settings")]
     [SerializeField] private int currentScore = 0;
-
-    private void Awake()
-    {
-        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-        Instance = this;
-    }
 
     private void OnEnable()
     {
@@ -24,7 +15,7 @@ public class ScoreManager : MonoBehaviour, IDataPersistence
         if (DataPersistenceManager.Instance != null)
             DataPersistenceManager.Instance.RegisterDataPersistence(this);
 
-        GameEvents.ScoreChanged(currentScore); // initial HUD value
+        GameEvents.ScoreChanged(currentScore); 
     }
 
     private void OnDisable()
