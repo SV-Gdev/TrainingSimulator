@@ -15,27 +15,21 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
     [SerializeField] Animator anim;
     [SerializeField] private Transform weaponHolder;
 
-    [Header("UI References")]
-    [SerializeField] private GameObject playerAmmoPanel;
-    [SerializeField] private TMPro.TextMeshProUGUI playerAmmoText;
-    [SerializeField] private TMPro.TextMeshProUGUI weaponNameText;
-
     private WeaponManager playerWeaponManager;
     private ActionState actionState;
+    private weaponAmmo playerAmmo;
 
     void Start()
     {
         playerWeaponManager = GetComponent<WeaponManager>();
         actionState = GetComponent<ActionState>();
-
-        ItemPickable.OnWeaponPickedUp += AddWeaponToInventory;
+        playerAmmo = GetComponent<weaponAmmo>();
 
         UpdateWeapon();
     }
 
     void Update()
     {
-       
         if (equippedWeapons.Count <= 1) return;
 
         float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -68,7 +62,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             {
                 currentWeaponIndex = i;
                 UpdateWeapon();
-                Debug.Log($"[Weapon Persistence] Re-equipped saved weapon: {weaponName}");
                 return;
             }
         }
@@ -112,6 +105,8 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
         anim.SetBool("IsArmed", hasWeapons && !holdingNonGun);
 
+        WeaponProperties heldWeapon = null;
+
         if (hasWeapons)
         {
             currentWeaponIndex = Mathf.Clamp(currentWeaponIndex, 0, equippedWeapons.Count - 1);
@@ -124,30 +119,28 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 ? itemSO.itemName
                 : (activeObj != null ? activeObj.name.Replace("(Clone)", "").Trim() : "");
 
-            if (weaponNameText != null)
-            {
-                weaponNameText.text = displayName;
-            }
-
-            if (playerAmmoPanel != null) playerAmmoPanel.SetActive(true);
-
             WeaponProperties activeProperties = activeObj != null ? activeObj.GetComponent<WeaponProperties>() : null;
+            heldWeapon = activeProperties;
 
-            
             if (playerWeaponManager != null)
                 playerWeaponManager.SetCurrentWeapon(holdingNonGun ? null : activeProperties);
 
-           
             if (actionState != null)
                 actionState.SetWeapon(activeProperties);
+
+            GameEvents.WeaponChanged(displayName, true);
         }
         else
         {
             if (playerWeaponManager != null) playerWeaponManager.SetCurrentWeapon(null);
             if (actionState != null) actionState.SetWeapon(null);
 
-            if (weaponNameText != null) weaponNameText.text = "";
+            GameEvents.WeaponChanged("", false);
         }
+
+        if (playerAmmo != null) playerAmmo.RaiseAmmoChanged();
+
+        GameEvents.CurrentWeaponChanged(heldWeapon);
 
         OnArmedStateChanged?.Invoke(hasWeapons && !holdingNonGun);
         OnWeaponInventoryChanged?.Invoke();
@@ -193,13 +186,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
             }
         }
 
-        AmmoUIManager uiManager = newWeapon.GetComponent<AmmoUIManager>();
-        if (uiManager != null)
-        {
-            uiManager.ammoPanel = playerAmmoPanel;
-            uiManager.ammoText = playerAmmoText;
-        }
-
         Collider[] colliders = newWeapon.GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders) col.enabled = false;
 
@@ -210,7 +196,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
         if (pickupScript != null) pickupScript.enabled = false;
 
         equippedWeapons.Add(newWeapon);
-        Debug.Log($"[WeaponSwap] Added: {weaponPrefab.name}");
 
         if (equippedWeapons.Count == 1)
         {
@@ -218,6 +203,8 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
         }
 
         UpdateWeapon();
+
+        GameEvents.WeaponPickedUp(newWeapon.name);
     }
 
     public void ConsumeCurrentThrowable()
@@ -241,7 +228,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 currentWeaponIndex = 0;
                 UpdateWeapon();
 
-               
                 GameEvents.InventoryRefreshRequested();
             }
         }
@@ -318,10 +304,6 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
 
     public void LoadData(GameData data)
     {
-        if (!string.IsNullOrEmpty(data.equippedWeaponName))
-        {
-            Debug.Log($"[Weapon Persistence] Saved weapon profile: {data.equippedWeaponName}");
-        }
     }
 
     public void SaveData(ref GameData data)
@@ -336,10 +318,5 @@ public class WeaponSwap : MonoBehaviour, IDataPersistence
                 data.equippedWeaponName = activeWeapon.name.Replace("(Clone)", "").Trim();
             }
         }
-    }
-
-    void OnDestroy()
-    {
-        ItemPickable.OnWeaponPickedUp -= AddWeaponToInventory;
     }
 }

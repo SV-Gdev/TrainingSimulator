@@ -6,21 +6,17 @@ public class ReloadState : ActionBase
     {
         WeaponProperties weapon = actions.currentProps;
 
-       
         if (weapon == null || actions.anim == null || string.IsNullOrEmpty(weapon.reloadTrigger))
         {
             actions.WeaponReloaded();
             return;
         }
 
-       
         actions.anim.SetLayerWeight(weapon.reloadLayer, 1f);
         actions.anim.SetTrigger(weapon.reloadTrigger);
-
     }
 
     public override void UpdateState(ActionState actions)
     {
-
     }
 }

@@ -1,7 +1,6 @@
 using UnityEngine;
 
-
-public abstract class ActionState : MonoBehaviour
+public class ActionState : MonoBehaviour
 {
     ActionBase currentState;
 
@@ -9,19 +8,20 @@ public abstract class ActionState : MonoBehaviour
     public DefaultState Default = new DefaultState();
     public TossGrenadeState TossGrenade = new TossGrenadeState();
 
-  
     [HideInInspector] public WeaponProperties currentProps;
-
-  
     [HideInInspector] public WeaponManager currentWeapon;
-
     [HideInInspector] public weaponAmmo Ammo;
     [HideInInspector] public Animator anim;
 
     [Header("UI Reference")]
     public GameObject ammoUIPanel;
 
+    [Header("Settings")]
+    [Tooltip("If the toss animation never finishes (and never launches the grenade), allow another click after this many seconds.")]
+    [SerializeField] private float tossRetrySeconds = 2f;
+
     WeaponManager weaponManager;
+    float tossStartTime;
 
     void Awake()
     {
@@ -37,24 +37,26 @@ public abstract class ActionState : MonoBehaviour
 
     void Update()
     {
-       
         if (currentProps == null)
         {
             HideAmmoPanel();
             return;
         }
 
-      
         if (currentProps.category == WeaponCategory.Throwable)
         {
             HideAmmoPanel();
 
-            if (Input.GetMouseButtonDown(0) && currentState != TossGrenade)
+            bool stuck = currentState == TossGrenade && Time.time - tossStartTime > tossRetrySeconds;
+
+            if (Input.GetMouseButtonDown(0) && (currentState != TossGrenade || stuck))
+            {
+                tossStartTime = Time.time;
                 SwitchState(TossGrenade);
+            }
             return;
         }
 
-       
         if (Ammo == null)
         {
             HideAmmoPanel();
@@ -71,7 +73,6 @@ public abstract class ActionState : MonoBehaviour
         currentState.EnterState(this);
     }
 
-   
     public void SetWeapon(WeaponProperties props)
     {
         currentProps = props;
@@ -84,19 +85,16 @@ public abstract class ActionState : MonoBehaviour
         if (ammoUIPanel != null)
             ammoUIPanel.SetActive(isFirearm && Ammo != null);
 
-
         if (currentState != null && currentState != Default)
             SwitchState(Default);
     }
 
-   
     public void LaunchGrenadeEvent()
     {
         WeaponSwap swapper = GetComponent<WeaponSwap>();
         if (swapper != null) swapper.LaunchGrenade();
     }
 
-   
     public void WeaponReloaded()
     {
         if (Ammo != null) Ammo.Reload();

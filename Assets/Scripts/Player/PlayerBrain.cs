@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-
 public class PlayerBrain : MonoBehaviour
 {
     [Header("Input")]
@@ -20,13 +19,14 @@ public class PlayerBrain : MonoBehaviour
     private float savedLayerWeight;
     private string lastTrigger;
 
-   
     public WeaponProperties CurrentWeapon => currentWeapon;
     public bool HasWeapon => currentWeapon != null;
 
     private void Awake()
     {
         if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator == null)
+            Debug.LogWarning("[PlayerBrain] No Animator found on this object or its children.");
     }
 
     private void OnEnable()
@@ -44,8 +44,7 @@ public class PlayerBrain : MonoBehaviour
 
     private void Update()
     {
-        if (Time.timeScale <= 0f) return; 
-        if (currentWeapon == null) return;
+        if (Time.timeScale <= 0f || currentWeapon == null) return;
 
         if (Input.GetKeyDown(reloadKey))
             GameEvents.WeaponActionRequested(currentWeapon, WeaponAction.Reload);
@@ -68,6 +67,12 @@ public class PlayerBrain : MonoBehaviour
     {
         if (animator == null || string.IsNullOrEmpty(trigger)) return;
 
+        if (!HasParameter(trigger))
+        {
+            Debug.LogWarning($"[PlayerBrain] The Animator on '{animator.gameObject.name}' has no parameter called '{trigger}'.");
+            return;
+        }
+
         lastTrigger = trigger;
         animator.SetTrigger(trigger);
 
@@ -76,6 +81,13 @@ public class PlayerBrain : MonoBehaviour
             StopLayerRoutine();
             layerRoutine = StartCoroutine(LayerRoutine(layer, duration));
         }
+    }
+
+    private bool HasParameter(string name)
+    {
+        foreach (AnimatorControllerParameter p in animator.parameters)
+            if (p.name == name) return true;
+        return false;
     }
 
     private IEnumerator LayerRoutine(int layer, float duration)

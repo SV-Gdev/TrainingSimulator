@@ -2049,6 +2049,7 @@ MonoBehaviour:
   Ammo: {fileID: 0}
   anim: {fileID: 0}
   ammoUIPanel: {fileID: 0}
+  tossRetrySeconds: 2
 --- !u!114 &194810316
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2101,9 +2102,6 @@ MonoBehaviour:
   equippedWeapons: []
   anim: {fileID: 194810311}
   weaponHolder: {fileID: 512208278}
-  playerAmmoPanel: {fileID: 970340972}
-  playerAmmoText: {fileID: 6961069697464440480}
-  weaponNameText: {fileID: 1766316156}
 --- !u!114 &194810320
 MonoBehaviour:
   m_ObjectHideFlags: 0

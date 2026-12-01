@@ -12,13 +12,11 @@ public class TossGrenadeState : ActionBase
             return;
         }
 
-        // The weapon tells the player which animation to play
         actions.anim.ResetTrigger(weapon.useTrigger);
         actions.anim.SetTrigger(weapon.useTrigger);
     }
 
     public override void UpdateState(ActionState actions)
     {
-
     }
 }

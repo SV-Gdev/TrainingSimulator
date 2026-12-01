@@ -70,7 +70,7 @@ public class WeaponProperties : MonoBehaviour
 
     private void HandleAction(WeaponProperties target, WeaponAction action)
     {
-        if (target != this) return;  
+        if (target != this) return;
 
         switch (action)
         {
@@ -92,7 +92,7 @@ public class WeaponProperties : MonoBehaviour
         }
 
         isReloading = true;
-        GameEvents.PlayerAnimationRequested(reloadTrigger, reloadLayer, reloadDuration);  
+        GameEvents.PlayerAnimationRequested(reloadTrigger, reloadLayer, reloadDuration);
         reloadRoutine = StartCoroutine(FinishReload());
     }
 
